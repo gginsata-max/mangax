@@ -100,6 +100,7 @@ jobs:
   release:
     name: Publish GitHub Release
     needs: [native-packages, flatpak-packages]
+    if: always() && !cancelled()
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
