@@ -60,7 +60,10 @@ modules:
       - |
         cat > /app/bin/manga-reader <<'EOF2'
         #!/bin/sh
-        PYTHONPATH=/app/share/manga-reader exec python3 -m mobile_app.reader "$@"
+        export PYTHONPATH="/app/share/manga-reader:${PYTHONPATH:-}"
+        export GI_TYPELIB_PATH="/app/lib/girepository-1.0:/app/lib64/girepository-1.0:/app/lib/x86_64-linux-gnu/girepository-1.0:/app/lib/aarch64-linux-gnu/girepository-1.0:${GI_TYPELIB_PATH:-}"
+        export LD_LIBRARY_PATH="/app/lib:/app/lib64:/app/lib/x86_64-linux-gnu:/app/lib/aarch64-linux-gnu:${LD_LIBRARY_PATH:-}"
+        exec python3 -m mobile_app.reader "$@"
         EOF2
       - chmod 0755 /app/bin/manga-reader
     sources:

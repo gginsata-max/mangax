@@ -90,7 +90,7 @@ jobs:
           test -s "${BUNDLE}"
           sudo flatpak install -y --noninteractive "${BUNDLE}"
           flatpak run dev.hobi.MangaReader --help | grep -q -- '--resume'
-          flatpak run --command=sh dev.hobi.MangaReader -c 'PYTHONPATH=/app/share/manga-reader python3 -c "import gi; gi.require_version(\"Poppler\",\"0.18\"); from gi.repository import Poppler, Gtk, Adw; import mobile_app.reader; print(\"FLATPAK_GI_OK\")"'
+          flatpak run --command=sh dev.hobi.MangaReader -c 'export GI_TYPELIB_PATH="/app/lib/girepository-1.0:/app/lib64/girepository-1.0:/app/lib/x86_64-linux-gnu/girepository-1.0:/app/lib/aarch64-linux-gnu/girepository-1.0:${GI_TYPELIB_PATH:-}"; export LD_LIBRARY_PATH="/app/lib:/app/lib64:/app/lib/x86_64-linux-gnu:/app/lib/aarch64-linux-gnu:${LD_LIBRARY_PATH:-}"; PYTHONPATH=/app/share/manga-reader python3 -c "import gi; gi.require_version(\"Poppler\",\"0.18\"); from gi.repository import Poppler, Gtk, Adw; import mobile_app.reader; print(\"FLATPAK_GI_OK\")"'
           echo FLATPAK_RUN_OK
       - uses: actions/upload-artifact@v4
         with:
