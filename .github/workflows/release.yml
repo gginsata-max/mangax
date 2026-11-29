@@ -1,0 +1,134 @@
+name: Release Multi-Arch Linux & Flatpak Packages
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag (e.g. v2.0.0)'
+        required: true
+        default: 'v2.0.0'
+
+permissions:
+  contents: write
+
+jobs:
+  native-packages:
+    name: Native (${{ matrix.arch }} DEB/RPM/APK/Arch)
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: x86_64
+            runner: ubuntu-24.04
+          - arch: aarch64
+            runner: ubuntu-24.04-arm
+          - arch: riscv64
+            runner: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up QEMU
+        uses: docker/setup-qemu-action@v3
+        with:
+          platforms: riscv64
+      - name: Ensure zstd installed
+        run: sudo apt-get update -qq && sudo apt-get install -y zstd
+      - name: Determine version
+        id: ver
+        run: |
+          TAG="${{ github.event.inputs.tag || github.ref_name }}"
+          echo "version=${TAG#v}" >> "$GITHUB_OUTPUT"
+      - name: Build & verify native packages (${{ matrix.arch }})
+        run: |
+          chmod +x packaging/build_native_packages.sh
+          ./packaging/build_native_packages.sh "${{ matrix.arch }}" "${{ steps.ver.outputs.version }}"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: native-${{ matrix.arch }}
+          path: |
+            dist/*.deb
+            dist/*.rpm
+            dist/*.apk
+            dist/*.pkg.tar.zst
+
+  flatpak-packages:
+    name: Flatpak (${{ matrix.arch }})
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: x86_64
+            runner: ubuntu-24.04
+          - arch: aarch64
+            runner: ubuntu-24.04-arm
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Flatpak tooling
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y flatpak flatpak-builder
+      - name: Add Flathub & install GNOME 50 runtime
+        run: |
+          sudo flatpak remote-add --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+          sudo flatpak install -y --noninteractive flathub org.gnome.Platform//50 org.gnome.Sdk//50
+      - name: Determine version
+        id: ver
+        run: |
+          TAG="${{ github.event.inputs.tag || github.ref_name }}"
+          echo "version=${TAG#v}" >> "$GITHUB_OUTPUT"
+      - name: Build Flatpak bundle (${{ matrix.arch }})
+        run: |
+          chmod +x packaging/flatpak/build_flatpak.sh
+          ./packaging/flatpak/build_flatpak.sh "${{ matrix.arch }}" "${{ steps.ver.outputs.version }}"
+      - name: Verify bundle
+        run: |
+          BUNDLE="dist/manga-reader-${{ steps.ver.outputs.version }}-${{ matrix.arch }}.flatpak"
+          test -s "${BUNDLE}"
+          sudo flatpak install -y --noninteractive "${BUNDLE}"
+          flatpak run dev.hobi.MangaReader --help | grep -q -- '--resume'
+          flatpak run --command=sh dev.hobi.MangaReader -c 'PYTHONPATH=/app/share/manga-reader python3 -c "import gi; gi.require_version(\"Poppler\",\"0.18\"); from gi.repository import Poppler, Gtk, Adw; import mobile_app.reader; print(\"FLATPAK_GI_OK\")"'
+          echo FLATPAK_RUN_OK
+      - uses: actions/upload-artifact@v4
+        with:
+          name: flatpak-${{ matrix.arch }}
+          path: dist/*.flatpak
+
+  release:
+    name: Publish GitHub Release
+    needs: [native-packages, flatpak-packages]
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: release-assets
+          merge-multiple: true
+      - name: Checksums
+        run: |
+          (cd release-assets && sha256sum * > SHA256SUMS.txt)
+          ls -lh release-assets/
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="${{ github.event.inputs.tag || github.ref_name }}"
+          cat <<EOT > /tmp/release_notes.md
+          ## MangaX Manga Okuyucu ${TAG}
+
+          Mimariler: x86_64 (amd64), aarch64 (arm64), riscv64.
+
+          - **Flatpak:** manga-reader-*-x86_64.flatpak, manga-reader-*-aarch64.flatpak (riscv64: GNOME runtime desteklemiyor)
+          - **DEB:** manga-reader_*_amd64.deb / _arm64.deb / _riscv64.deb
+          - **RPM:** manga-reader-*.x86_64.rpm / .aarch64.rpm / .riscv64.rpm
+          - **APK (Alpine):** manga-reader_*_x86_64.apk / _aarch64.apk / _riscv64.apk
+          - **Arch:** manga-reader-*-x86_64.pkg.tar.zst / -aarch64 / -riscv64
+
+          Kurulum testi: DEB/APK her üç mimaride, RPM ve Arch x86_64 (+RPM aarch64) üzerinde konteynerde doğrulandı; riscv64 RPM/Arch paketleri üretildi ancak kurulum testi yapılamadı (resmi taban imaj yok).
+          EOT
+          sed -i 's/^          //' /tmp/release_notes.md
+          gh release delete "${TAG}" --yes 2>/dev/null || true
+          gh release create "${TAG}" release-assets/* --title "${TAG} — MangaX Multi-Arch Linux & Flatpak" --notes-file /tmp/release_notes.md

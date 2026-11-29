@@ -1,0 +1,78 @@
+app-id: dev.hobi.MangaReader
+runtime: org.gnome.Platform
+runtime-version: '50'
+sdk: org.gnome.Sdk
+command: manga-reader
+
+finish-args:
+  - --share=ipc
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --device=dri
+  - --filesystem=home
+  - --talk-name=org.gnome.ScreenSaver
+  - --talk-name=org.freedesktop.ScreenSaver
+  - --system-talk-name=org.freedesktop.login1
+
+modules:
+  - name: poppler-data
+    buildsystem: cmake-ninja
+    sources:
+      - type: archive
+        url: https://poppler.freedesktop.org/poppler-data-0.4.12.tar.gz
+        sha256: c835b640a40ce357e1b83666aabd95edffa24ddddd49b8daff63adb851cdab74
+
+  - name: poppler
+    buildsystem: cmake-ninja
+    config-opts:
+      - -DCMAKE_BUILD_TYPE=Release
+      - -DENABLE_BOOST=OFF
+      - -DENABLE_QT5=OFF
+      - -DENABLE_QT6=OFF
+      - -DENABLE_UTILS=ON
+      - -DENABLE_CPP=OFF
+      - -DENABLE_GLIB=ON
+      - -DENABLE_GOBJECT_INTROSPECTION=ON
+      - -DENABLE_LIBOPENJPEG=openjpeg2
+      - -DENABLE_LIBTIFF=OFF
+      - -DENABLE_NSS3=OFF
+      - -DENABLE_GPGME=OFF
+      - -DENABLE_LCMS=OFF
+      - -DENABLE_LIBCURL=OFF
+      - -DENABLE_DCTDECODER=libjpeg
+      - -DBUILD_GTK_TESTS=OFF
+      - -DBUILD_MANUAL_TESTS=OFF
+      - -DTESTDATADIR=
+    sources:
+      - type: archive
+        url: https://poppler.freedesktop.org/poppler-24.12.0.tar.xz
+        sha256: 1cf374c3146f3f685d9257701bf0c2866c61d6c202c14d1f5c01a1f3a089028a
+
+  - name: manga-reader
+    buildsystem: simple
+    build-commands:
+      - install -d /app/bin /app/share/manga-reader/mobile_app /app/share/applications /app/share/icons/hicolor/scalable/apps /app/share/metainfo
+      - install -m644 mobile_app/*.py /app/share/manga-reader/mobile_app/
+      - install -Dm644 packaging/alpine/dev.hobi.MangaReader.desktop /app/share/applications/dev.hobi.MangaReader.desktop
+      - sed -i 's#^Exec=.*#Exec=manga-reader --resume#;s#^TryExec=.*#TryExec=manga-reader#' /app/share/applications/dev.hobi.MangaReader.desktop
+      - install -Dm644 packaging/alpine/dev.hobi.MangaReader.svg /app/share/icons/hicolor/scalable/apps/dev.hobi.MangaReader.svg
+      - install -Dm644 packaging/alpine/dev.hobi.MangaReader.metainfo.xml /app/share/metainfo/dev.hobi.MangaReader.metainfo.xml
+      - |
+        cat > /app/bin/manga-reader <<'EOF2'
+        #!/bin/sh
+        PYTHONPATH=/app/share/manga-reader exec python3 -m mobile_app.reader "$@"
+        EOF2
+      - chmod 0755 /app/bin/manga-reader
+    sources:
+      - type: dir
+        path: ../..
+        skip:
+          - .git
+          - .github
+          - dist
+          - build
+          - .pytest_cache
+          - __pycache__
+          - memory_bank.db
+          - memory_bank.db-shm
+          - memory_bank.db-wal

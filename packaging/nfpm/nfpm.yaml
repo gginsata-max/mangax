@@ -1,0 +1,55 @@
+name: "manga-reader"
+arch: "__ARCH__"
+platform: "linux"
+version: "__VERSION__"
+release: "1"
+section: "graphics"
+priority: "optional"
+maintainer: "MangaX Maintainers <noreply@github.com>"
+description: |
+  Manga Okuyucu - Linux Mobil (Phosh / Plasma Mobile) ve masaustu icin GTK4 + Libadwaita + Poppler PDF manga okuyucu.
+homepage: "https://github.com/gginsata-max/mangax"
+license: "MIT"
+
+overrides:
+  deb:
+    depends:
+      - python3
+      - python3-gi
+      - gir1.2-gtk-4.0
+      - gir1.2-adw-1
+      - gir1.2-poppler-0.18
+      - poppler-utils
+      - xdg-utils
+  rpm:
+    depends:
+      - python3
+      - python3-gobject
+      - gtk4
+      - libadwaita
+      - poppler-glib
+      - poppler-utils
+      - xdg-utils
+  archlinux:
+    depends:
+      - python
+      - python-gobject
+      - gtk4
+      - libadwaita
+      - poppler-glib
+      - poppler
+      - xdg-utils
+  apk:
+    depends:
+      - python3
+      - py3-gobject3
+      - gtk4.0
+      - libadwaita
+      - poppler-glib
+      - poppler-utils
+      - xdg-utils
+
+contents:
+  - src: "/stage/usr"
+    dst: "/usr"
+    type: tree

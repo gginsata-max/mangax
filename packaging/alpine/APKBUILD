@@ -1,6 +1,6 @@
 # Maintainer: gginsata-max <gginsata-max@users.noreply.github.com>
 pkgname=manga-reader
-pkgver=1.1.0
+pkgver=2.0.0
 pkgrel=0
 pkgdesc="Linux Mobile GTK4 + Libadwaita PDF Manga Okuyucu"
 url="https://github.com/gginsata-max/mangax"
@@ -18,8 +18,8 @@ package() {
 		"$pkgdir/usr/share/metainfo" \
 		"$pkgdir/usr/share/doc/manga-reader"
 
-	install -m644 "$startdir/../../mobile_app/__init__.py" "$pkgdir/usr/share/manga-reader/mobile_app/__init__.py"
-	install -m755 "$startdir/../../mobile_app/reader.py" "$pkgdir/usr/share/manga-reader/mobile_app/reader.py"
+	install -m644 "$startdir"/../../mobile_app/*.py "$pkgdir/usr/share/manga-reader/mobile_app/"
+	chmod 0755 "$pkgdir/usr/share/manga-reader/mobile_app/reader.py"
 	install -m644 "$startdir/../../mobile_app/README.md" "$pkgdir/usr/share/doc/manga-reader/README.md"
 	install -m644 "$startdir/dev.hobi.MangaReader.desktop" "$pkgdir/usr/share/applications/dev.hobi.MangaReader.desktop"
 	install -m644 "$startdir/dev.hobi.MangaReader.svg" "$pkgdir/usr/share/icons/hicolor/scalable/apps/dev.hobi.MangaReader.svg"
@@ -27,7 +27,7 @@ package() {
 
 	cat > "$pkgdir/usr/bin/manga-reader" <<'WRAPPER'
 #!/bin/sh
-PYTHONPATH=/usr/share/manga-reader exec python3 /usr/share/manga-reader/mobile_app/reader.py "$@"
+PYTHONPATH=/usr/share/manga-reader exec python3 -m mobile_app.reader "$@"
 WRAPPER
 	chmod 0755 "$pkgdir/usr/bin/manga-reader"
 }

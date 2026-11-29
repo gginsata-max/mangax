@@ -57,7 +57,7 @@
 | Masaüstü Başlatıcı | `/usr/share/applications/dev.hobi.MangaReader.desktop` |
 | Uygulama Simgesi | `/usr/share/icons/hicolor/scalable/apps/dev.hobi.MangaReader.svg` |
 | Kullanıcı Ayarları | `~/.config/manga-reader/config.json` (`XDG_CONFIG_HOME` uyumlu) |
-| Varsayılan Kütüphane | `MANGA_LIBRARY_ROOT` > `config.json` > `~/Manga` > `~/manga` |
+| Varsayılan Kütüphane | `MANGA_LIBRARY_ROOT` > `config.json` > `~/manga` > `~/Manga` |
 
 ---
 
@@ -75,13 +75,13 @@ sudo apk add python3 py3-gobject3 gtk4.0 libadwaita poppler-glib poppler-utils c
 
 ```sh
 ./packaging/alpine/build_apk.sh
-sudo apk add --allow-untrusted dist/manga-reader-1.1.0-r0.apk
+sudo apk add --allow-untrusted dist/manga-reader-2.0.0-r0.apk
 ```
 
 ### 2. Doğrudan Kaynaktan Çalıştırma
 
 ```sh
-python3 mobile_app/reader.py
+python3 -m mobile_app.reader
 ```
 
 ---

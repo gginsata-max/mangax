@@ -17,8 +17,8 @@ install -d "$MR_ROOT/usr/bin" \
 	"$MR_ROOT/usr/share/metainfo" \
 	"$MR_ROOT/usr/share/doc/manga-reader"
 
-install -m644 "$REPO_ROOT/mobile_app/__init__.py" "$MR_ROOT/usr/share/manga-reader/mobile_app/__init__.py"
-install -m755 "$REPO_ROOT/mobile_app/reader.py" "$MR_ROOT/usr/share/manga-reader/mobile_app/reader.py"
+install -m644 "$REPO_ROOT"/mobile_app/*.py "$MR_ROOT/usr/share/manga-reader/mobile_app/"
+chmod 0755 "$MR_ROOT/usr/share/manga-reader/mobile_app/reader.py"
 install -m644 "$REPO_ROOT/mobile_app/README.md" "$MR_ROOT/usr/share/doc/manga-reader/README.md"
 install -m644 "$SCRIPT_DIR/dev.hobi.MangaReader.desktop" "$MR_ROOT/usr/share/applications/dev.hobi.MangaReader.desktop"
 install -m644 "$SCRIPT_DIR/dev.hobi.MangaReader.svg" "$MR_ROOT/usr/share/icons/hicolor/scalable/apps/dev.hobi.MangaReader.svg"
@@ -26,14 +26,14 @@ install -m644 "$SCRIPT_DIR/dev.hobi.MangaReader.metainfo.xml" "$MR_ROOT/usr/shar
 
 cat > "$MR_ROOT/usr/bin/manga-reader" <<'EOF'
 #!/bin/sh
-PYTHONPATH=/usr/share/manga-reader exec python3 /usr/share/manga-reader/mobile_app/reader.py "$@"
+PYTHONPATH=/usr/share/manga-reader exec python3 -m mobile_app.reader "$@"
 EOF
 chmod 0755 "$MR_ROOT/usr/bin/manga-reader"
 
 apk mkpkg \
 	--files "$MR_ROOT" \
 	--info "name:manga-reader" \
-	--info "version:1.1.0-r0" \
+	--info "version:2.0.0-r0" \
 	--info "arch:noarch" \
 	--info "license:MIT" \
 	--info "description:Linux Mobile GTK4 + Libadwaita PDF Manga Okuyucu" \
@@ -42,6 +42,6 @@ apk mkpkg \
 	--script "post-install:$SCRIPT_DIR/manga-reader.post-install" \
 	--script "post-upgrade:$SCRIPT_DIR/manga-reader.post-upgrade" \
 	--script "post-deinstall:$SCRIPT_DIR/manga-reader.post-deinstall" \
-	--output "$DIST_DIR/manga-reader-1.1.0-r0.apk"
+	--output "$DIST_DIR/manga-reader-2.0.0-r0.apk"
 
-ls -lh "$DIST_DIR/manga-reader-1.1.0-r0.apk"
+ls -lh "$DIST_DIR/manga-reader-2.0.0-r0.apk"
